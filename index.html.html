@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Control de Asistencia</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161a22;
+    --card: #1e2330;
+    --border: #2a3040;
+    --entrada: #00e5a0;
+    --salida: #ff6b6b;
+    --text: #eef0f5;
+    --muted: #6b7591;
+    --accent: #4f8cff;
+    --radius: 14px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 40px;
+  }
+
+  /* Header */
+  header {
+    width: 100%;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .logo-dot {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--entrada), var(--accent));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px; font-weight: 700;
+    color: #000;
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+
+  header span {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  .time-badge {
+    margin-left: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    min-width: 90px;
+    text-align: center;
+  }
+
+  /* Main card */
+  .container {
+    width: 100%;
+    max-width: 480px;
+    padding: 24px 16px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+
+  /* Toggle entrada/salida */
+  .type-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .toggle-btn {
+    padding: 14px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .toggle-btn .icon { font-size: 18px; }
+
+  .toggle-btn.active-entrada {
+    border-color: var(--entrada);
+    background: rgba(0, 229, 160, 0.08);
+    color: var(--entrada);
+  }
+
+  .toggle-btn.active-salida {
+    border-color: var(--salida);
+    background: rgba(255, 107, 107, 0.08);
+    color: var(--salida);
+  }
+
+  /* Inputs */
+  .field {
+    margin-bottom: 18px;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 8px;
+    letter-spacing: 0.03em;
+  }
+
+  input, select {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    padding: 13px 16px;
+    transition: border-color 0.2s;
+    outline: none;
+    -webkit-appearance: none;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  input::placeholder { color: var(--muted); font-size: 14px; }
+
+  select option {
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  /* GPS status */
+  .gps-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .gps-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+
+  .gps-dot.loading { background: #f5a623; animation: pulse 1s infinite; }
+  .gps-dot.ok { background: var(--entrada); }
+  .gps-dot.error { background: var(--salida); }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .gps-text { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .gps-text strong { color: var(--text); font-weight: 500; display: block; font-size: 12px; }
+
+  .gps-retry {
+    margin-left: auto;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--accent);
+    font-size: 12px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    flex-shrink: 0;
+    transition: border-color 0.2s;
+  }
+  .gps-retry:hover { border-color: var(--accent); }
+
+  /* Submit button */
+  .submit-btn {
+    width: 100%;
+    padding: 17px;
+    border-radius: 12px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .submit-btn.entrada {
+    background: linear-gradient(135deg, #00e5a0, #00b880);
+    color: #001a0f;
+  }
+
+  .submit-btn.salida {
+    background: linear-gradient(135deg, #ff6b6b, #d94f4f);
+    color: #fff;
+  }
+
+  .submit-btn:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.05); }
+  .submit-btn:not(:disabled):active { transform: translateY(0); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 22px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 100;
+    transition: transform 0.35s cubic-bezier(.34,1.56,.64,1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 260px;
+    max-width: 90vw;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { border-color: var(--entrada); }
+  .toast.error-t { border-color: var(--salida); }
+
+  /* Spinner */
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* History */
+  .history-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 28px;
+  }
+
+  .history-empty {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 16px 0 4px;
+  }
+
+  .hist-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .hist-item:last-child { border-bottom: none; }
+
+  .hist-pill {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .hist-pill.E { background: rgba(0,229,160,0.12); color: var(--entrada); }
+  .hist-pill.S { background: rgba(255,107,107,0.12); color: var(--salida); }
+
+  .hist-info { flex: 1; min-width: 0; }
+  .hist-info .dni { font-size: 14px; font-weight: 600; }
+  .hist-info .cargo-text { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hist-time { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+
+  @media (max-width: 360px) {
+    .card, .history-card { padding: 20px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-dot">CA</div>
+  <div>
+    <h1>CONTROL DE ASISTENCIA</h1>
+    <span>Registro de entrada y salida</span>
+  </div>
+  <div class="time-badge" id="clock">--:--:--</div>
+</header>
+
+<div class="container">
+
+  <!-- Tipo de marcación -->
+  <div class="card">
+    <div class="section-label">Tipo de marcación</div>
+    <div class="type-toggle">
+      <button class="toggle-btn active-entrada" id="btn-entrada" onclick="setTipo('entrada')">
+        <span class="icon">▶</span> Entrada
+      </button>
+      <button class="toggle-btn" id="btn-salida" onclick="setTipo('salida')">
+        <span class="icon">◀</span> Salida
+      </button>
+    </div>
+
+    <div class="section-label" style="margin-top:4px">DNI del trabajador</div>
+
+    <div class="field">
+      <label>DNI</label>
+      <input type="number" id="dni" placeholder="Ingresa tu DNI" maxlength="8" inputmode="numeric">
+    </div>
+
+
+  </div>
+
+  <!-- GPS -->
+  <div class="card">
+    <div class="section-label">Ubicación GPS</div>
+    <div class="gps-card">
+      <div class="gps-dot loading" id="gps-dot"></div>
+      <div class="gps-text" id="gps-text">
+        <strong>Obteniendo ubicación...</strong>
+        Espera un momento
+      </div>
+      <button class="gps-retry" id="gps-retry" onclick="getGPS()" style="display:none">Reintentar</button>
+    </div>
+  </div>
+
+  <!-- Botón -->
+  <button class="submit-btn entrada" id="submit-btn" onclick="registrar()">
+    Registrar Entrada
+  </button>
+
+  <!-- Historial local -->
+  <div class="history-card" style="margin-top:24px">
+    <div class="section-label">Últimos registros (sesión)</div>
+    <div id="history-list">
+      <div class="history-empty">Aún no hay registros en esta sesión.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span id="toast-icon">✓</span>
+  <span id="toast-msg">Registro exitoso</span>
+</div>
+
+<script>
+// ─── CONFIGURACIÓN ───────────────────────────────────────────────────────────
+// REEMPLAZA esta URL con la de tu Google Apps Script Web App después de desplegarlo
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwLluAYQE6Nd-qhAytXOoeJa9z9jQGOjwKQxR4G2SDy3j8nMrFsGpUAMhlPNHJV1whd/exec";
+
+// ─── ESTADO ──────────────────────────────────────────────────────────────────
+let tipo = "entrada";
+let lat = null, lng = null, gpsAcc = null;
+let gpsOk = false;
+let enviando = false;
+let historial = [];
+
+// ─── RELOJ ───────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById("clock").textContent =
+    now.toLocaleTimeString("es-PE", { hour12: false });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── TIPO ────────────────────────────────────────────────────────────────────
+function setTipo(t) {
+  tipo = t;
+  const bE = document.getElementById("btn-entrada");
+  const bS = document.getElementById("btn-salida");
+  const btn = document.getElementById("submit-btn");
+
+  bE.className = "toggle-btn" + (t === "entrada" ? " active-entrada" : "");
+  bS.className = "toggle-btn" + (t === "salida"  ? " active-salida"  : "");
+
+  btn.className = "submit-btn " + t;
+  btn.textContent = t === "entrada" ? "▶  Registrar Entrada" : "◀  Registrar Salida";
+}
+
+// ─── GPS ─────────────────────────────────────────────────────────────────────
+function getGPS() {
+  const dot  = document.getElementById("gps-dot");
+  const txt  = document.getElementById("gps-text");
+  const retry= document.getElementById("gps-retry");
+
+  dot.className = "gps-dot loading";
+  retry.style.display = "none";
+  txt.innerHTML = "<strong>Obteniendo ubicación...</strong>Espera un momento";
+
+  if (!navigator.geolocation) {
+    dot.className = "gps-dot error";
+    txt.innerHTML = "<strong>GPS no disponible</strong>Tu navegador no soporta geolocalización";
+    retry.style.display = "block";
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      lat = pos.coords.latitude.toFixed(6);
+      lng = pos.coords.longitude.toFixed(6);
+      gpsAcc = Math.round(pos.coords.accuracy);
+      gpsOk = true;
+      dot.className = "gps-dot ok";
+      txt.innerHTML = `<strong>Ubicación obtenida ✓</strong>${lat}, ${lng}`;
+      retry.style.display = "none";
+    },
+    (err) => {
+      gpsOk = false;
+      dot.className = "gps-dot error";
+      const msgs = {1:"Permiso denegado — activa la ubicación",2:"Señal GPS no encontrada",3:"Tiempo agotado"};
+      txt.innerHTML = `<strong>Error: ${msgs[err.code] || "Desconocido"}</strong>Toca "Reintentar" para volver a intentar`;
+      retry.style.display = "block";
+    },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+  );
+}
+
+getGPS();
+
+// ─── REGISTRAR ───────────────────────────────────────────────────────────────
+async function registrar() {
+  if (enviando) return;
+
+  const dni   = document.getElementById("dni").value.trim();
+
+  if (!dni || dni.length < 7) { showToast("⚠️ Ingresa un DNI válido (7-8 dígitos)", "error-t"); return; }
+  if (!gpsOk)                  { showToast("⚠️ Espera a que se obtenga el GPS", "error-t"); return; }
+
+  enviando = true;
+  const btn = document.getElementById("submit-btn");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span>  Enviando...`;
+
+  const ahora = new Date();
+  const fecha = ahora.toLocaleDateString("es-PE");
+  const hora  = ahora.toLocaleTimeString("es-PE", { hour12: false });
+
+  const payload = { dni, tipo, fecha, hora, lat, lng };
+
+  try {
+    // Usamos no-cors para evitar problemas de CORS con Apps Script
+    await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    // Con no-cors no podemos leer la respuesta, pero si no lanza error se asume éxito
+    addHistorial(payload);
+    showToast(`✓ ${tipo === "entrada" ? "Entrada" : "Salida"} registrada correctamente`, "success");
+    document.getElementById("dni").value = "";
+    getGPS(); // refrescar GPS
+
+  } catch (e) {
+    showToast("✗ Error de red. Verifica tu conexión.", "error-t");
+  }
+
+  btn.disabled = false;
+  setTipo(tipo);
+  enviando = false;
+}
+
+// ─── HISTORIAL LOCAL ─────────────────────────────────────────────────────────
+function addHistorial(d) {
+  historial.unshift(d);
+  if (historial.length > 5) historial.pop();
+
+  const list = document.getElementById("history-list");
+  list.innerHTML = historial.map(h => `
+    <div class="hist-item">
+      <span class="hist-pill ${h.tipo === "entrada" ? "E" : "S"}">${h.tipo === "entrada" ? "ENT" : "SAL"}</span>
+      <div class="hist-info">
+        <div class="dni">DNI ${h.dni}</div>
+        <div class="cargo-text">${h.hora} — ${h.fecha}</div>
+      </div>
+      <div class="hist-time">${h.hora}</div>
+    </div>
+  `).join("");
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type) {
+  const t = document.getElementById("toast");
+  document.getElementById("toast-msg").textContent = msg;
+  t.className = "toast " + type + " show";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = "toast " + type; }, 3500);
+}
+
+// Enter en DNI avanza al cargo
+document.getElementById("dni").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("cargo").focus();
+});
+</script>
+</body>
+</html>
